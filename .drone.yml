@@ -15,18 +15,22 @@ steps:
     commands:
       # wait for docker service to be up before running docker build
       - n=0; while [ "$n" -lt 60 ] && [ ! -e /var/run/docker.sock ]; do n=$(( n + 1 )); sleep 1; done
-      - docker build -t quay.io/ukhomeofficedigital/scala-sbt-nodejs:$${DRONE_COMMIT_SHA} .
+      - docker build --pull --no-cache -t quay.io/ukhomeofficedigital/scala-sbt-nodejs:$${DRONE_COMMIT_SHA} .
+      - docker run --rm -i quay.io/ukhomeofficedigital/scala-sbt-nodejs:$${DRONE_COMMIT_SHA} bash -s < smoke-test.sh
     when:
       event:
         - push
+        - tag
 
   - name: publish-tag
     pull: if-not-exists
-    image: plugins/docker
-    settings:
-      registry: quay.io
-      repo: quay.io/ukhomeofficedigital/scala-sbt-nodejs
-      tags: ${DRONE_TAG}
+    image: 340268328991.dkr.ecr.eu-west-2.amazonaws.com/acp/dind
+    depends_on:
+      - build-image
+    commands:
+      - printf '%s' "$${DOCKER_PASSWORD}" | docker login quay.io --username "$${DOCKER_USERNAME}" --password-stdin
+      - docker tag "quay.io/ukhomeofficedigital/scala-sbt-nodejs:$${DRONE_COMMIT_SHA}" "quay.io/ukhomeofficedigital/scala-sbt-nodejs:$${DRONE_TAG}"
+      - docker push "quay.io/ukhomeofficedigital/scala-sbt-nodejs:$${DRONE_TAG}"
     environment:
       DOCKER_USERNAME: ukhomeofficedigital+drt_quay
       DOCKER_PASSWORD:
@@ -38,4 +42,3 @@ steps:
 services:
   - name: docker
     image: 340268328991.dkr.ecr.eu-west-2.amazonaws.com/acp/dind
-
