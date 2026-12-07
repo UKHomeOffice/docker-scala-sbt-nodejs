@@ -4,9 +4,9 @@
 Enables build of ScalaJS apps.
 
 This has:
-- sbt
-- OpenJDK
-- nodejs
+- sbt (1.12.15, `SBT_VERSION` and matching `SBT_SHA256` build args)
+- OpenJDK 17
+- Node.js 22.23.5 installed via NVM (`NODE_VERSION` build arg; pinned release) with npm
 - yarn
 
 ### Usage
